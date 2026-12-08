@@ -38,7 +38,11 @@ ROUTES: dict[Purpose, tuple[Route, ...]] = {
     # Runs after every conversation, so it must be cheap; precision comes from the schema and evals.
     Purpose.EXTRACT_MEMORY: (
         Route(
-            ProviderName.GROQ, "openai/gpt-oss-20b", 0.0, 1500, reasoning_effort="low"
+            ProviderName.GROQ,
+            "openai/gpt-oss-20b",
+            0.0,
+            1500,
+            reasoning_effort="medium",
         ),
         Route(ProviderName.GEMINI, "gemini-2.5-flash", 0.0, 1200),
     ),

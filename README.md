@@ -13,3 +13,6 @@ cp .env.example .env   # then set DATABASE_URL
 uv run uvicorn hani_api.main:app --reload
 uv run pytest
 ```
+
+## Evals
+- Memory extraction: `cd apps/api && uv run python -m evals.memory --repeat 3` (needs `GROQ_API_KEY`). Current: 0.92 over 3 runs. See `docs/adr/0003-memory-evals.md`.

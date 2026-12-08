@@ -168,3 +168,18 @@ async def test_a_bug_in_our_code_is_not_hidden_by_failover() -> None:
     with pytest.raises(TypeError):
         await gateway.complete(Purpose.CHAT, MESSAGES)
     assert gemini.calls == []
+
+
+def _schema_400() -> openai.BadRequestError:
+    response = httpx.Response(400, request=httpx.Request("POST", "http://x"))
+    return openai.BadRequestError(
+        "Error code: 400 - Failed to validate JSON", response=response, body=None
+    )
+
+
+async def test_provider_side_json_rejection_gets_a_repair_turn() -> None:
+    groq = FakeClient(_schema_400(), _reply('{"subject": "python", "confidence": 1}'))
+    gateway, _ = _gateway(groq)
+    fact = await gateway.structured(Purpose.EXTRACT_MEMORY, MESSAGES, Fact)
+    assert fact.subject == "python"
+    assert "not valid JSON" in groq.calls[1]["messages"][-1]["content"]

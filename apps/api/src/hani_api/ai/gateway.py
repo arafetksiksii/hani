@@ -76,6 +76,12 @@ def _extra(
     return extra
 
 
+def _schema_rejected(error: openai.BadRequestError) -> bool:
+    """Providers that enforce JSON schemas themselves return 400 when the model's output breaks them."""
+    text = str(error).lower()
+    return "json_validate_failed" in text or "failed to validate json" in text
+
+
 def _describe(error: Exception) -> str:
     return f"{type(error).__name__}: {error}"[:500]
 
@@ -187,6 +193,19 @@ class Gateway:
                     raw = await self._create(
                         route, turn, purpose, user_id, response_format
                     )
+                except openai.BadRequestError as error:
+                    errors.append(f"{route.provider}/{route.model}: {_describe(error)}")
+                    if not _schema_rejected(error):
+                        break
+                    # The provider checked the JSON and refused it: a model slip, so ask again.
+                    turn += [
+                        {
+                            "role": "user",
+                            "content": "Your last reply was not valid JSON for the schema. "
+                            "Reply again with JSON that matches it exactly.",
+                        }
+                    ]
+                    continue
                 except openai.OpenAIError as error:
                     errors.append(f"{route.provider}/{route.model}: {_describe(error)}")
                     break
