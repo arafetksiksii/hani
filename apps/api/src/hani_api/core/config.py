@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     database_url: str
     environment: str = "development"
+    groq_api_key: str | None = None
+    gemini_api_key: str | None = None
 
     @field_validator("database_url")
     @classmethod
