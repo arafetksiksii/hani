@@ -65,6 +65,17 @@ def _delay(error: Exception, attempt: int) -> float:
     return min(BASE_DELAY_S * 2**attempt, MAX_DELAY_S)
 
 
+def _extra(
+    route: Route, response_format: dict[str, object] | None
+) -> dict[str, object]:
+    extra: dict[str, object] = {}
+    if response_format:
+        extra["response_format"] = response_format
+    if route.reasoning_effort:
+        extra["reasoning_effort"] = route.reasoning_effort
+    return extra
+
+
 def _describe(error: Exception) -> str:
     return f"{type(error).__name__}: {error}"[:500]
 
@@ -101,7 +112,7 @@ class Gateway:
         for attempt in range(MAX_ATTEMPTS):
             started = time.perf_counter()
             try:
-                extra = {"response_format": response_format} if response_format else {}
+                extra = _extra(route, response_format)
                 response = await client.chat.completions.create(
                     model=route.model,
                     messages=list(messages),
@@ -210,6 +221,7 @@ class Gateway:
                     temperature=route.temperature,
                     max_completion_tokens=route.max_tokens,
                     stream=True,
+                    **_extra(route, None),  # type: ignore[arg-type]
                     stream_options={"include_usage": True},
                 )
                 iterator = aiter(chunks)

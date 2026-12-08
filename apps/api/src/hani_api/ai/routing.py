@@ -22,18 +22,24 @@ class Route:
     model: str
     temperature: float
     max_tokens: int
+    # Reasoning models bill hidden thinking tokens; cheap, narrow jobs do not need much thinking.
+    reasoning_effort: str | None = None
 
 
 # Each purpose lists its candidates in order; the gateway falls over to the next one on failure.
 ROUTES: dict[Purpose, tuple[Route, ...]] = {
     # The learner reads this, so it gets the strongest model and a little warmth.
     Purpose.CHAT: (
-        Route(ProviderName.GROQ, "openai/gpt-oss-120b", 0.5, 1500),
+        Route(
+            ProviderName.GROQ, "openai/gpt-oss-120b", 0.5, 1500, reasoning_effort="low"
+        ),
         Route(ProviderName.GEMINI, "gemini-2.5-flash", 0.5, 1500),
     ),
     # Runs after every conversation, so it must be cheap; precision comes from the schema and evals.
     Purpose.EXTRACT_MEMORY: (
-        Route(ProviderName.GROQ, "openai/gpt-oss-20b", 0.0, 1200),
+        Route(
+            ProviderName.GROQ, "openai/gpt-oss-20b", 0.0, 1500, reasoning_effort="low"
+        ),
         Route(ProviderName.GEMINI, "gemini-2.5-flash", 0.0, 1200),
     ),
     # A grade must not change between two runs on the same answer: temperature 0, strongest model.
