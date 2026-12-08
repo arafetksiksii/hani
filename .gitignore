@@ -14,4 +14,4 @@ __pycache__/
 # Node
 node_modules/
 .next/
-evals/memory/results/latest.json
+apps/api/evals/memory/results/latest.json
