@@ -24,7 +24,9 @@ class Settings(BaseSettings):
         if sslmode and sslmode != "disable":
             query["ssl"] = "require"
         scheme = "postgresql+asyncpg"
-        return urlunsplit((scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+        return urlunsplit(
+            (scheme, parts.netloc, parts.path, urlencode(query), parts.fragment)
+        )
 
 
 @lru_cache
