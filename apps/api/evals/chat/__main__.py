@@ -23,6 +23,7 @@ from hani_api.modules.conversations.prompt import build_messages
 RESULTS = Path(__file__).parent / "results"
 # Failover can hand a case to another model; the report must say which one answered.
 CALLS: list[RunRecord] = []
+QUOTA_STOP = 3
 
 
 async def _keep(run: RunRecord) -> None:
@@ -100,7 +101,20 @@ async def main() -> None:
     cases = [c for c in CASES if only is None or c.id in only]
     started = time.perf_counter()
     # ponytail: one case at a time; Groq's free tier caps tokens per minute and 429s would pollute the score.
-    runs = [[await run_case(gateway, c) for c in cases] for _ in range(args.repeat)]
+    runs = []
+    for _ in range(args.repeat):
+        run = []
+        for c in cases:
+            run.append(await run_case(gateway, c))
+            print(f"  {c.id}", flush=True)
+            # Several refusals in a row means every provider's quota is spent: stop, don't grind.
+            if len(run) >= QUOTA_STOP and all(
+                unscored(ch) for _, ch, _ in run[-QUOTA_STOP:]
+            ):
+                raise SystemExit(
+                    f"Stopped: the last {QUOTA_STOP} cases were all refused by every provider (quota spent)."
+                )
+        runs.append(run)
     results = runs[-1]
     scores = [summarize([(c, ch) for c, ch, _ in run])["score"] for run in runs]
     outcomes: dict[str, set[bool]] = {}

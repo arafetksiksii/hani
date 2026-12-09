@@ -50,7 +50,20 @@ class SchemaError(Exception):
     """The model kept returning output that does not match the requested schema."""
 
 
+def _retry_after(error: Exception) -> float | None:
+    if isinstance(error, openai.APIStatusError):
+        hint = error.response.headers.get("retry-after")
+        if hint and hint.replace(".", "", 1).isdigit():
+            return float(hint)
+    return None
+
+
 def _retryable(error: Exception) -> bool:
+    # A provider asking for a longer wait than we allow (a spent daily quota) won't recover in time:
+    # retrying only burns the learner's seconds, so fall over to the next model at once.
+    wait = _retry_after(error)
+    if wait is not None and wait > MAX_DELAY_S:
+        return False
     # Rate limits, timeouts and provider outages pass; a bad request will fail the same way again.
     if isinstance(error, openai.RateLimitError | openai.APIConnectionError):
         return True
@@ -58,10 +71,9 @@ def _retryable(error: Exception) -> bool:
 
 
 def _delay(error: Exception, attempt: int) -> float:
-    if isinstance(error, openai.APIStatusError):
-        hint = error.response.headers.get("retry-after")
-        if hint and hint.replace(".", "", 1).isdigit():
-            return min(float(hint), MAX_DELAY_S)
+    wait = _retry_after(error)
+    if wait is not None:
+        return min(wait, MAX_DELAY_S)
     return min(BASE_DELAY_S * 2**attempt, MAX_DELAY_S)
 
 

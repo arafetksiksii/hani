@@ -25,8 +25,11 @@ ROUTES = {
 MESSAGES = [{"role": "user", "content": "hi"}]
 
 
-def _error(status: int) -> openai.APIStatusError:
-    response = httpx.Response(status, request=httpx.Request("POST", "http://x"))
+def _error(status: int, retry_after: str | None = None) -> openai.APIStatusError:
+    headers = {"retry-after": retry_after} if retry_after else {}
+    response = httpx.Response(
+        status, headers=headers, request=httpx.Request("POST", "http://x")
+    )
     kinds: dict[int, type[openai.APIStatusError]] = {
         429: openai.RateLimitError,
         400: openai.BadRequestError,
@@ -183,3 +186,11 @@ async def test_provider_side_json_rejection_gets_a_repair_turn() -> None:
     fact = await gateway.structured(Purpose.EXTRACT_MEMORY, MESSAGES, Fact)
     assert fact.subject == "python"
     assert "not valid JSON" in groq.calls[1]["messages"][-1]["content"]
+
+
+async def test_a_spent_quota_falls_over_at_once_instead_of_retrying() -> None:
+    groq = FakeClient(_error(429, retry_after="140"))
+    gemini = FakeClient(_reply("from backup"))
+    gateway, _ = _gateway(groq, gemini)
+    assert await gateway.complete(Purpose.CHAT, MESSAGES) == "from backup"
+    assert len(groq.calls) == 1
