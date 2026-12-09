@@ -41,7 +41,8 @@ ROUTES: dict[Purpose, tuple[Route, ...]] = {
             ProviderName.GROQ,
             "openai/gpt-oss-20b",
             0.0,
-            1500,
+            # Medium reasoning spent all of 1500 on a rich first message and cut the JSON off.
+            3000,
             reasoning_effort="medium",
         ),
         Route(ProviderName.GEMINI, "gemini-2.5-flash", 0.0, 1200),
