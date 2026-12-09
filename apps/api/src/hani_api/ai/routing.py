@@ -9,6 +9,7 @@ class Purpose(enum.StrEnum):
     EXTRACT_MEMORY = "extract_memory"
     GRADE_ANSWER = "grade_answer"
     GENERATE_QUIZ = "generate_quiz"
+    JUDGE = "judge"
 
 
 class ProviderName(enum.StrEnum):
@@ -33,7 +34,7 @@ ROUTES: dict[Purpose, tuple[Route, ...]] = {
         Route(
             ProviderName.GROQ, "openai/gpt-oss-120b", 0.5, 1500, reasoning_effort="low"
         ),
-        Route(ProviderName.GEMINI, "gemini-2.5-flash", 0.5, 1500),
+        Route(ProviderName.GEMINI, "gemini-3.5-flash", 0.5, 1500),
     ),
     # Runs after every conversation, so it must be cheap; precision comes from the schema and evals.
     Purpose.EXTRACT_MEMORY: (
@@ -45,15 +46,21 @@ ROUTES: dict[Purpose, tuple[Route, ...]] = {
             3000,
             reasoning_effort="medium",
         ),
-        Route(ProviderName.GEMINI, "gemini-2.5-flash", 0.0, 1200),
+        Route(ProviderName.GEMINI, "gemini-3.5-flash", 0.0, 1200),
     ),
     # A grade must not change between two runs on the same answer: temperature 0, strongest model.
     Purpose.GRADE_ANSWER: (
         Route(ProviderName.GROQ, "openai/gpt-oss-120b", 0.0, 600),
-        Route(ProviderName.GEMINI, "gemini-2.5-flash", 0.0, 600),
+        Route(ProviderName.GEMINI, "gemini-3.5-flash", 0.0, 600),
+    ),
+    # Grades chat replies in the evals. Never the chat model itself: a model grading its own replies
+    # is biased toward them, and on Groq's free tier the two would share one daily token budget.
+    Purpose.JUDGE: (
+        Route(ProviderName.GROQ, "qwen/qwen3.8-27b", 0.0, 4000),
+        Route(ProviderName.GEMINI, "gemini-3.5-flash", 0.0, 4000),
     ),
     Purpose.GENERATE_QUIZ: (
         Route(ProviderName.GROQ, "openai/gpt-oss-120b", 0.7, 2500),
-        Route(ProviderName.GEMINI, "gemini-2.5-flash", 0.7, 2500),
+        Route(ProviderName.GEMINI, "gemini-3.5-flash", 0.7, 2500),
     ),
 }

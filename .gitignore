@@ -15,3 +15,4 @@ __pycache__/
 node_modules/
 .next/
 apps/api/evals/memory/results/latest.json
+apps/api/evals/chat/results/latest.json
