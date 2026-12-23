@@ -16,4 +16,4 @@ uv run pytest
 
 ## Evals
 - Memory extraction: `cd apps/api && uv run python -m evals.memory --repeat 3` (needs `GROQ_API_KEY`). Current: 0.92 over 3 runs. See `docs/adr/0003-memory-evals.md`.
-- Chat: start the API, then `POST /conversations` and `POST /conversations/{id}/messages` with header `X-User-Id: <any-id>` (development only). See `docs/adr/0004-chat.md`.
+- Chat: start the API, then `POST /conversations` and `POST /conversations/{id}/messages` with `Authorization: Bearer <token>` (or `X-User-Id: <any-id>` in development). See `docs/adr/0004-chat.md` and `docs/adr/0006-sign-in.md`.

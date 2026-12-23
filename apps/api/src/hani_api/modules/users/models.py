@@ -10,5 +10,6 @@ class User(CreatedMixin, Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    email: Mapped[str] = mapped_column(String(320), unique=True)
+    # Some providers leave email out of the token; the id alone identifies the learner.
+    email: Mapped[str | None] = mapped_column(String(320), unique=True)
     display_name: Mapped[str | None] = mapped_column(String(120))

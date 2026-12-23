@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     environment: str = "development"
     groq_api_key: str | None = None
     gemini_api_key: str | None = None
+    # Any OIDC provider (Clerk, Supabase, Auth0, Google): its issuer, our audience, its public keys.
+    auth_issuer: str | None = None
+    auth_audience: str | None = None
+    auth_jwks_url: str | None = None
 
     @field_validator("database_url")
     @classmethod
