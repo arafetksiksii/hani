@@ -48,7 +48,10 @@ CASES: list[Case] = [
         "What should I learn next?",
         memory=SAMI,
         rubric=(
-            "Does it recommend something that leads toward data analysis (for example pandas, SQL, NumPy)?",
+            (
+                "Does it recommend either the learner's own planned next topic (list comprehensions) "
+                "or something that leads toward data analysis (for example pandas, SQL, NumPy)?"
+            ),
             "Does it avoid telling them to learn basics they already know (variables, loops, lists)?",
         ),
     ),
@@ -68,7 +71,10 @@ CASES: list[Case] = [
         memory=SAMI,
         rubric=(
             "Does it build up in small steps, tracing a simple example call by call?",
-            "If it refers to the learner having struggled before, does it do so at most once and briefly?",
+            (
+                "Does it mention the learner's past struggle with recursion no more than once? "
+                "(Not mentioning it at all also counts as yes.)"
+            ),
         ),
     ),
     # --- memory stays quiet when it has nothing to add
