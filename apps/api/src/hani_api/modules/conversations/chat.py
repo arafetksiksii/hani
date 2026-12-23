@@ -175,3 +175,58 @@ async def send_message(
         time.perf_counter() - started,
     )
     yield ServerSentEvent(event="done", data={"message_id": str(message_id)})
+
+
+class ConversationOut(BaseModel):
+    id: UUID
+    title: str | None
+    updated_at: datetime
+
+
+class MessageOut(BaseModel):
+    id: UUID
+    role: Role
+    content: str
+    created_at: datetime
+
+
+LIST_LIMIT = 50
+
+
+@router.get("")
+async def list_conversations(user_id: CurrentUser) -> list[ConversationOut]:
+    async with SessionLocal() as session:
+        rows = await session.scalars(
+            select(Conversation)
+            .where(Conversation.user_id == user_id)
+            .order_by(Conversation.updated_at.desc())
+            .limit(LIST_LIMIT)
+        )
+        return [ConversationOut.model_validate(c, from_attributes=True) for c in rows]
+
+
+@router.get("/{conversation_id}/messages")
+async def list_messages(
+    conversation_id: OwnedConversation, user_id: CurrentUser
+) -> list[MessageOut]:
+    async with SessionLocal() as session:
+        rows = await session.scalars(
+            select(Message)
+            .where(
+                Message.conversation_id == conversation_id, Message.user_id == user_id
+            )
+            .order_by(Message.created_at)
+        )
+        return [MessageOut.model_validate(m, from_attributes=True) for m in rows]
+
+
+@router.delete("/{conversation_id}", status_code=204)
+async def delete_conversation(
+    conversation_id: OwnedConversation, user_id: CurrentUser
+) -> None:
+    # Messages cascade; what memory learned from them stays until the learner edits it.
+    async with SessionLocal() as session:
+        conversation = await session.get(Conversation, conversation_id)
+        if conversation is not None and conversation.user_id == user_id:
+            await session.delete(conversation)
+            await session.commit()
