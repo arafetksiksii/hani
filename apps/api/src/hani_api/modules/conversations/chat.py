@@ -74,14 +74,18 @@ async def _start_turn(
         )
         history = list(reversed(rows.tuples().all()))
         files = await read_files(session, user_id)
-        session.add(
-            Message(
-                conversation_id=conversation_id,
-                user_id=user_id,
-                role=Role.USER,
-                content=text,
+        # A retry after a failed reply resends the same unanswered message: keep the one stored.
+        if history and history[-1] == (Role.USER, text):
+            history.pop()
+        else:
+            session.add(
+                Message(
+                    conversation_id=conversation_id,
+                    user_id=user_id,
+                    role=Role.USER,
+                    content=text,
+                )
             )
-        )
         await session.execute(
             update(Conversation)
             .where(Conversation.id == conversation_id, Conversation.user_id == user_id)

@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     sentry_dsn: str | None = None
     ops_token: str | None = None
     # Browser origins allowed to call the API, comma-separated (the web app's URLs).
-    allowed_origins: str = "http://localhost:3000"
+    allowed_origins: str = "http://localhost:5000"
 
     @property
     def web_origins(self) -> list[str]:
