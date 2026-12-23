@@ -130,13 +130,13 @@ class Gateway:
         for attempt in range(MAX_ATTEMPTS):
             started = time.perf_counter()
             try:
-                extra = _extra(route, response_format)
                 response = await client.chat.completions.create(
                     model=route.model,
                     messages=list(messages),
                     temperature=route.temperature,
                     max_completion_tokens=route.max_tokens,
-                    **extra,  # type: ignore[arg-type]  # response_format is a plain dict here
+                    # Provider-specific fields go in the body as-is; the SDK's typed overloads don't model them.
+                    extra_body=_extra(route, response_format),
                 )
             except openai.OpenAIError as error:
                 await self._record(
@@ -252,8 +252,8 @@ class Gateway:
                     temperature=route.temperature,
                     max_completion_tokens=route.max_tokens,
                     stream=True,
-                    **_extra(route, None),  # type: ignore[arg-type]
                     stream_options={"include_usage": True},
+                    extra_body=_extra(route, None),
                 )
                 iterator = aiter(chunks)
                 first = await self._next_text(iterator)

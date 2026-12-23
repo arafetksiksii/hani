@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     auth_issuer: str | None = None
     auth_audience: str | None = None
     auth_jwks_url: str | None = None
+    sentry_dsn: str | None = None
+    ops_token: str | None = None
+    # Browser origins allowed to call the API, comma-separated (the web app's URLs).
+    allowed_origins: str = "http://localhost:3000"
+
+    @property
+    def web_origins(self) -> list[str]:
+        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
 
     @field_validator("database_url")
     @classmethod
