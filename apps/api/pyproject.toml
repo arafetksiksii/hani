@@ -1,7 +1,7 @@
 [project]
 name = "hani-api"
 version = "0.1.0"
-description = "Add your description here"
+description = "Hani API: an AI learning companion that remembers what you learn"
 readme = "README.md"
 authors = [
     { name = "arafetksiksii", email = "arafet.ksiksi@gmail.com" }
