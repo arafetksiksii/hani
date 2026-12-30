@@ -1,0 +1,40 @@
+# Render Blueprint for the Hani API. Secrets are set in the Render dashboard, never here.
+services:
+  - type: web
+    name: hani-api
+    runtime: docker
+    region: frankfurt
+    # preDeployCommand needs a paid instance type.
+    plan: starter
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    buildFilter:
+      paths:
+        - apps/api/**
+    healthCheckPath: /health
+    preDeployCommand: alembic upgrade head
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      # Neon pooled connection string (the -pooler host), Frankfurt.
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Auth0: https://<tenant>.eu.auth0.com/ and the API identifier https://api.hani.app
+      - key: AUTH_ISSUER
+        sync: false
+      - key: AUTH_AUDIENCE
+        sync: false
+      - key: AUTH_JWKS_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: OPS_TOKEN
+        sync: false
+      # The Vercel URL of the web app, comma-separated if more than one.
+      - key: ALLOWED_ORIGINS
+        sync: false

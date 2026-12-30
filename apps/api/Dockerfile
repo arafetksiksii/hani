@@ -16,5 +16,5 @@ RUN useradd --create-home hani
 USER hani
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
-# Migrations are additive, so applying them before the new code starts is safe for a single instance.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn hani_api.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]
+# Migrations run once per deploy (preDeployCommand in render.yaml), never on each instance start.
+CMD ["sh", "-c", "uvicorn hani_api.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]
